@@ -1,5 +1,7 @@
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Tracker } from "@/components/Tracker";
+import { Suspense } from "react";
+
+import { SettingsButton } from "@/components/SettingsButton";
+import { Tracker, TrackerFallback } from "@/components/Tracker";
 
 export default function HomePage() {
   return (
@@ -14,23 +16,17 @@ export default function HomePage() {
           </span>
           <span className="text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Trakko</span>
         </div>
-        <ThemeToggle />
+        <SettingsButton />
       </header>
 
       <main className="flex-1 pt-6 pb-12 sm:pt-12">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-balance text-zinc-900 sm:text-4xl dark:text-zinc-50">
-            Dov&apos;è il tuo pacco?
-          </h1>
-          <p className="mt-2 text-base text-pretty text-zinc-600 dark:text-zinc-400">
-            Incolla il codice di spedizione: il corriere viene riconosciuto in automatico.
-          </p>
-        </div>
-        <Tracker />
+        <Suspense fallback={<TrackerFallback />}>
+          <Tracker />
+        </Suspense>
       </main>
 
       <footer className="py-6 text-center text-xs text-zinc-500 dark:text-zinc-500">
-        Dati di tracciamento forniti da 17TRACK.
+        Dati di tracciamento forniti da 17TRACK · Traduzioni di DeepL.
       </footer>
     </div>
   );

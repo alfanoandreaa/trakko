@@ -11,7 +11,7 @@ export function normalizeTrackingNumber(raw: string): string {
 /** Restituisce un messaggio d'errore in italiano, oppure null se il codice è valido. */
 export function validateTrackingNumber(number: string): string | null {
   if (number.length === 0) {
-    return "Inserisci un codice di spedizione.";
+    return "Inserisci un codice di tracciamento.";
   }
   if (number.length < MIN_NUMBER_LENGTH) {
     return `Il codice è troppo corto (minimo ${MIN_NUMBER_LENGTH} caratteri).`;
