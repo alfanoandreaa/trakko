@@ -84,3 +84,56 @@ export function Spinner({ className = "" }: IconProps) {
     </svg>
   );
 }
+
+/** Simbolo di Trakko: la T diventa un percorso che finisce nel punto d'arrivo. */
+export function TrakkoMark({ className = "size-8" }: IconProps) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+      <rect width="32" height="32" rx="8" className="fill-logo-tile" />
+      <path
+        d="M9 10.5H23M16 10.5V16C16 19 18.4 21.4 21.4 21.4"
+        className="stroke-logo-glyph"
+        strokeWidth={3.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <circle cx="22.4" cy="21.4" r="3" className="fill-logo-glyph" />
+    </svg>
+  );
+}
+
+export function TrakkoLogo() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <TrakkoMark />
+      <span className="text-[21px] font-extrabold tracking-[-0.04em] text-ink">Trakko</span>
+    </span>
+  );
+}
+
+const statusIconPaths: Record<string, string> = {
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 7v5l3 2",
+  route: "M5 12h11M12 7l5 5-5 5",
+  pin: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+  store: "M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5V20h16V9.5M9.5 20v-5h5v5",
+  check: "m5 12.5 4.5 4.5L19 7.5",
+  alert: "M12 8v5m0 3.5v.01M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
+};
+
+export function StatusGlyph({ icon, className = "size-5" }: IconProps & { icon: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d={statusIconPaths[icon] ?? statusIconPaths.route} />
+    </svg>
+  );
+}

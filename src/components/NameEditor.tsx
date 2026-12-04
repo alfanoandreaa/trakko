@@ -51,7 +51,7 @@ export function NameEditor({ initialName, onSave, onClose }: NameEditorProps) {
       data-1p-ignore
       data-lpignore="true"
       data-form-type="other"
-      className="h-10 w-full min-w-0 rounded-xl border border-orange-500 bg-white px-3 text-base font-semibold text-zinc-900 ring-4 ring-orange-500/15 outline-none dark:bg-zinc-900 dark:text-zinc-50"
+      className="h-11 w-full min-w-0 rounded-xl border-[1.5px] border-accent bg-surface px-3 text-base font-bold text-ink ring-4 ring-accent/15 outline-none"
     />
   );
 }

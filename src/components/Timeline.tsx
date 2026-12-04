@@ -10,7 +10,7 @@ interface TimelineProps {
 
 export function Timeline({ events, showCarrier, getDescription }: TimelineProps) {
   return (
-    <ol className="relative">
+    <ol>
       {events.map((event, index) => {
         const { date, time } = formatEventDateTime(event);
         const isLatest = index === 0;
@@ -18,36 +18,29 @@ export function Timeline({ events, showCarrier, getDescription }: TimelineProps)
         const location = formatEventLocation(event.location);
 
         return (
-          <li key={event.id} className="relative flex gap-4 pb-6 last:pb-0">
-            <div className="relative flex w-4 shrink-0 justify-center">
-              {!isLast && (
-                <span className="absolute top-4 bottom-[-0.25rem] w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden />
-              )}
+          <li key={event.id} className="flex gap-3.5">
+            <div className="flex w-3.5 shrink-0 flex-col items-center" aria-hidden>
               <span
-                className={`relative mt-1.5 size-3 rounded-full ring-4 ${
-                  isLatest
-                    ? "bg-orange-500 ring-orange-500/20"
-                    : "bg-zinc-300 ring-transparent dark:bg-zinc-700"
-                }`}
-                aria-hidden
+                className={`mt-1 size-3 rounded-full ${isLatest ? "bg-accent ring-4 ring-accent/20" : "bg-faint"}`}
               />
+              {!isLast && <span className="mt-1.5 w-0.5 flex-1 bg-faint" />}
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
+            <div className="min-w-0 flex-1 pb-[18px]">
+              <p className="text-xs font-medium text-muted tabular-nums">
                 <time dateTime={event.timeIso ?? undefined}>
                   {date}
                   {time && <> · {time}</>}
                 </time>
               </p>
               <p
-                className={`mt-0.5 text-sm leading-relaxed break-words ${
-                  isLatest ? "font-semibold text-zinc-900 dark:text-zinc-50" : "text-zinc-700 dark:text-zinc-300"
+                className={`mt-[3px] text-[15px] leading-snug break-words ${
+                  isLatest ? "font-bold text-ink" : "text-ink-2"
                 }`}
               >
                 {getDescription(event.description)}
               </p>
               {(location || (showCarrier && event.carrierName)) && (
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="mt-0.5 text-[13px] text-muted">
                   {location}
                   {location && showCarrier && event.carrierName && " · "}
                   {showCarrier && event.carrierName}
