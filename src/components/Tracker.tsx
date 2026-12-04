@@ -5,9 +5,10 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 
 import { ErrorCard, LoadingCard } from "@/components/Feedback";
-import { Spinner } from "@/components/Icons";
+import { BackIcon, Spinner, TrakkoLogo } from "@/components/Icons";
 import { type CollectionTab, PackageCollection } from "@/components/PackageCollection";
 import { PackageDetail } from "@/components/PackageDetail";
+import { SettingsButton } from "@/components/SettingsButton";
 import { type ToastMessage, Toasts } from "@/components/Toasts";
 import { autoRefreshAfterMs, usePackages } from "@/hooks/usePackages";
 import { useSettings } from "@/hooks/useSettings";
@@ -15,7 +16,7 @@ import { useTranslations } from "@/hooks/useTranslations";
 import { RequestCancelledError, requestTracking } from "@/lib/apiClient";
 import { type StoredPackage, displayName, packageStore } from "@/lib/packageStore";
 import { MAX_NUMBER_LENGTH, normalizeTrackingNumber, validateTrackingNumber } from "@/lib/trackingNumber";
-import type { TrackApiResponse } from "@/lib/trackTypes";
+import type { TrackApiResponse, TrackErrorCode } from "@/lib/trackTypes";
 
 const maxPollAttempts = 5;
 const pollIntervalMs = 4000;
@@ -24,7 +25,18 @@ const detailParam = "pacco";
 type SearchState =
   | { phase: "idle" }
   | { phase: "loading"; number: string; attempt: number }
-  | { phase: "error"; message: string };
+  | { phase: "error"; number: string; title: string; message: string };
+
+const errorTitles: Partial<Record<TrackErrorCode, string>> = {
+  NOT_FOUND: "Codice non trovato",
+  CARRIER_NOT_DETECTED: "Corriere non riconosciuto",
+  INVALID_INPUT: "Codice non valido",
+  QUOTA_DAILY: "Limite di oggi raggiunto",
+  QUOTA_MONTHLY: "Quota del mese esaurita",
+  RATE_LIMIT: "Troppe richieste",
+  LOCAL_RATE_LIMIT: "Troppe richieste",
+  NETWORK: "17TRACK non risponde",
+};
 
 export function Tracker() {
   // La raccolta vive in localStorage: questo componente si renderizza solo nel browser.
@@ -61,10 +73,10 @@ export function Tracker() {
   }, [selected, tab, active, archived]);
   const { translate, unavailable } = useTranslations(textsToTranslate, language);
 
-  const pushToast = useCallback((message: string, tone: ToastMessage["tone"] = "success") => {
+  const pushToast = useCallback((toast: Omit<ToastMessage, "id">) => {
     toastIdRef.current += 1;
     const id = toastIdRef.current;
-    setToasts((current) => [...current.slice(-2), { id, message, tone }]);
+    setToasts((current) => [...current.slice(-2), { ...toast, id }]);
   }, []);
 
   const dismissToast = useCallback((id: number) => {
@@ -74,7 +86,7 @@ export function Tracker() {
   const announceArchived = useCallback(
     (items: StoredPackage[]) => {
       for (const item of items) {
-        pushToast(`${displayName(item)} consegnato, spostato in archivio`);
+        pushToast({ title: displayName(item), message: "consegnato, spostato in archivio", tone: "success" });
       }
     },
     [pushToast],
@@ -85,7 +97,7 @@ export function Tracker() {
       const outcome = await refreshAll();
       announceArchived(outcome.newlyArchived);
       if (outcome.error && manual) {
-        pushToast(`Aggiornamento non riuscito: ${outcome.error.message}`, "error");
+        pushToast({ message: `Aggiornamento non riuscito: ${outcome.error.message}`, tone: "error" });
       }
     },
     [refreshAll, announceArchived, pushToast],
@@ -148,7 +160,12 @@ export function Tracker() {
       }
 
       if (!response.ok) {
-        setSearch({ phase: "error", message: response.error.message });
+        setSearch({
+          phase: "error",
+          number,
+          title: errorTitles[response.error.code] ?? "Ricerca non riuscita",
+          message: response.error.message,
+        });
         return;
       }
 
@@ -161,7 +178,12 @@ export function Tracker() {
       openDetail(number);
     } catch (error) {
       if (error instanceof RequestCancelledError) return;
-      setSearch({ phase: "error", message: "Connessione assente o instabile. Controlla la rete e riprova." });
+      setSearch({
+        phase: "error",
+        number,
+        title: "Connessione assente",
+        message: "Connessione assente o instabile. Controlla la rete e riprova.",
+      });
     }
   };
 
@@ -174,141 +196,181 @@ export function Tracker() {
 
   return (
     <>
-      {selected ? (
-        <PackageDetail
-          key={selected.number}
-          item={selected}
-          language={language}
-          translate={translate}
-          translationUnavailable={unavailable}
-          showOriginal={showOriginal}
-          onShowOriginalChange={setShowOriginal}
-          onBack={closeDetail}
-          onRename={(name) => packages.rename(selected.number, name)}
-          onArchiveChange={(value) => {
-            packages.archive(selected.number, value);
-            setTab(value ? "archived" : "active");
-          }}
-          onDelete={() => handleDelete(selected.number)}
-        />
-      ) : (
-        <div className="space-y-8">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-balance text-zinc-900 sm:text-4xl dark:text-zinc-50">
-              Dov&apos;è il tuo pacco?
-            </h1>
-            <p className="mt-2 text-base text-pretty text-zinc-600 dark:text-zinc-400">
-              Incolla il codice: il corriere viene riconosciuto in automatico.
-            </p>
-          </div>
+      <AppHeader onBack={selected ? closeDetail : null} />
 
-          {/*
-            iOS Safari decide i suggerimenti di compilazione da id, name, label e testi vicini:
-            niente parole tipo "spedizione" o "indirizzo". `inert` mentre si rinomina un pacco
-            lascia un solo campo attivo, così le frecce ↑ ↓ sopra la tastiera restano disattivate.
-          */}
-          <form
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void runTracking(inputValue);
-            }}
-            noValidate
-            autoComplete="off"
-            inert={isEditingName}
-            className="space-y-2"
-          >
-            <label htmlFor="trkField" className="sr-only">
-              Codice di tracciamento
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                id="trkField"
-                name="trkField"
-                type="search"
-                inputMode="text"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                enterKeyHint="go"
-                data-1p-ignore
-                data-lpignore="true"
-                data-form-type="other"
-                maxLength={MAX_NUMBER_LENGTH + 20}
-                placeholder="Codice di tracciamento"
-                value={inputValue}
-                onChange={(event) => {
-                  setInputValue(event.target.value);
-                  if (inputError) setInputError(null);
-                }}
-                aria-invalid={inputError !== null}
-                aria-describedby={inputError ? "trkField-error" : undefined}
-                className="h-14 w-full min-w-0 appearance-none rounded-2xl border border-zinc-300 bg-white px-4 font-mono text-base text-zinc-900 shadow-sm transition outline-none placeholder:font-sans placeholder:text-zinc-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-              />
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-orange-500 px-7 text-base font-semibold text-white shadow-sm transition hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {isLoading && <Spinner />}
-                {isLoading ? "Ricerca…" : "Traccia"}
-              </button>
-            </div>
-            {inputError && (
-              <p id="trkField-error" role="alert" className="pl-1 text-sm text-red-600 dark:text-red-400">
-                {inputError}
-              </p>
-            )}
-          </form>
-
-          <div aria-live="polite">
-            {search.phase === "loading" && (
-              <LoadingCard
-                message={
-                  search.attempt === 0
-                    ? "Rilevo il corriere e recupero le informazioni…"
-                    : `17TRACK sta ancora raccogliendo i dati (tentativo ${search.attempt} di ${maxPollAttempts})…`
-                }
-              />
-            )}
-            {search.phase === "error" && <ErrorCard message={search.message} />}
-          </div>
-
-          <PackageCollection
-            tab={tab}
-            onTabChange={setTab}
-            active={active}
-            archived={archived}
+      <main className="flex-1 px-5 pt-3.5 pb-6">
+        {selected ? (
+          <PackageDetail
+            key={selected.number}
+            item={selected}
             language={language}
-            getDescription={translate}
-            isRefreshing={packages.isRefreshing}
-            lastRefreshAt={collection.lastRefreshAt}
-            onRefreshAll={() => void runRefresh(true)}
-            onOpen={openDetail}
-            onRename={packages.rename}
-            onArchiveChange={packages.archive}
-            onDelete={handleDelete}
-            onClearArchive={packages.emptyArchive}
-            onEditingChange={setIsEditingName}
+            translate={translate}
+            translationUnavailable={unavailable}
+            showOriginal={showOriginal}
+            onShowOriginalChange={setShowOriginal}
+            onRename={(name) => packages.rename(selected.number, name)}
+            onArchiveChange={(value) => {
+              packages.archive(selected.number, value);
+              setTab(value ? "archived" : "active");
+            }}
+            onDelete={() => handleDelete(selected.number)}
           />
-        </div>
-      )}
+        ) : (
+          <div className="flex flex-col gap-[22px]">
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.035em] text-balance text-ink sm:text-4xl">
+                Dov&apos;è il tuo pacco?
+              </h1>
+              <p className="text-[15px] leading-relaxed text-pretty text-muted">
+                Incolla il codice: il corriere viene riconosciuto in automatico.
+              </p>
+            </div>
+
+            {/*
+              iOS Safari decide i suggerimenti di compilazione da id, name, label e testi vicini:
+              niente parole tipo "spedizione" o "indirizzo". `inert` mentre si rinomina un pacco
+              lascia un solo campo attivo, così le frecce ↑ ↓ sopra la tastiera restano disattivate.
+            */}
+            <form
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void runTracking(inputValue);
+              }}
+              noValidate
+              autoComplete="off"
+              inert={isEditingName}
+              className="flex flex-col gap-2"
+            >
+              <label htmlFor="trkField" className="sr-only">
+                Codice di tracciamento
+              </label>
+              <div
+                className={`flex h-[60px] items-center gap-1.5 rounded-[18px] border bg-surface pr-1.5 pl-4 transition focus-within:border-[1.5px] focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 ${
+                  inputError ? "border-danger" : "border-line-strong"
+                }`}
+              >
+                <input
+                  id="trkField"
+                  name="trkField"
+                  type="search"
+                  inputMode="text"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  data-1p-ignore
+                  data-lpignore="true"
+                  data-form-type="other"
+                  maxLength={MAX_NUMBER_LENGTH + 20}
+                  placeholder="Codice di tracciamento"
+                  value={inputValue}
+                  onChange={(event) => {
+                    setInputValue(event.target.value);
+                    if (inputError) setInputError(null);
+                  }}
+                  aria-invalid={inputError !== null}
+                  aria-describedby={inputError ? "trkField-error" : undefined}
+                  className="h-full min-w-0 flex-1 appearance-none bg-transparent font-mono text-base text-ink outline-none placeholder:font-sans placeholder:text-muted/80"
+                />
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="flex h-12 shrink-0 items-center gap-2 rounded-[13px] bg-accent px-5 text-base font-bold text-on-accent transition hover:brightness-105 active:scale-[0.98] disabled:opacity-75"
+                >
+                  {isLoading && <Spinner className="size-[18px]" />}
+                  {isLoading ? "Ricerca…" : "Traccia"}
+                </button>
+              </div>
+              {inputError && (
+                <p id="trkField-error" role="alert" className="pl-1 text-sm text-danger">
+                  {inputError}
+                </p>
+              )}
+            </form>
+
+            {search.phase !== "idle" && (
+              <div aria-live="polite">
+                {search.phase === "loading" && (
+                  <LoadingCard
+                    title={search.attempt === 0 ? "Rilevo il corriere…" : "17TRACK sta raccogliendo i dati"}
+                    detail={
+                      search.attempt === 0
+                        ? "Recupero le informazioni sulla spedizione"
+                        : `Tentativo ${search.attempt} di ${maxPollAttempts} · riprovo ogni ${pollIntervalMs / 1000} secondi`
+                    }
+                    progress={(search.attempt + 1) / (maxPollAttempts + 1)}
+                  />
+                )}
+                {search.phase === "error" && (
+                  <ErrorCard
+                    title={search.title}
+                    message={search.message}
+                    onRetry={() => void runTracking(search.number)}
+                  />
+                )}
+              </div>
+            )}
+
+            <PackageCollection
+              tab={tab}
+              onTabChange={setTab}
+              active={active}
+              archived={archived}
+              language={language}
+              getDescription={translate}
+              isRefreshing={packages.isRefreshing}
+              lastRefreshAt={collection.lastRefreshAt}
+              onRefreshAll={() => void runRefresh(true)}
+              onOpen={openDetail}
+              onRename={packages.rename}
+              onArchiveChange={packages.archive}
+              onDelete={handleDelete}
+              onClearArchive={packages.emptyArchive}
+              onEditingChange={setIsEditingName}
+            />
+          </div>
+        )}
+      </main>
 
       <Toasts toasts={toasts} onDismiss={dismissToast} />
     </>
   );
 }
 
+function AppHeader({ onBack }: { onBack: (() => void) | null }) {
+  return (
+    <header className="flex items-center justify-between pt-3.5 pr-4 pb-1.5 pl-5">
+      {onBack ? (
+        <button
+          type="button"
+          onClick={onBack}
+          className="-ml-3 flex h-11 items-center gap-1 rounded-full pr-3 pl-2 text-[15px] font-semibold text-ink transition hover:bg-surface-2"
+        >
+          <BackIcon />
+          I miei pacchi
+        </button>
+      ) : (
+        <TrakkoLogo />
+      )}
+      <SettingsButton />
+    </header>
+  );
+}
+
 export function TrackerFallback() {
   return (
-    <div className="space-y-8" aria-hidden>
-      <div className="space-y-3">
-        <div className="h-9 w-2/3 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-5 w-full animate-pulse rounded-md bg-zinc-200 dark:bg-zinc-800" />
+    <>
+      <AppHeader onBack={null} />
+      <div className="flex flex-col gap-[22px] px-5 pt-3.5" aria-hidden>
+        <div className="flex flex-col gap-2">
+          <div className="h-8 w-3/4 animate-pulse rounded-lg bg-surface-2" />
+          <div className="h-5 w-full animate-pulse rounded-md bg-surface-2" />
+        </div>
+        <div className="h-[60px] animate-pulse rounded-[18px] bg-surface-2" />
       </div>
-      <div className="h-14 animate-pulse rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
-    </div>
+    </>
   );
 }
 
