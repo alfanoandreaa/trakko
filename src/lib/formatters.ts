@@ -1,49 +1,56 @@
 import type { MainStatus, TrackEvent, TrackPlace } from "./trackTypes";
 import type { TrackingLanguage } from "./translationTypes";
 
+export type StatusTone = "gray" | "blue" | "violet" | "teal" | "green" | "amber" | "red";
+export type StatusIcon = "clock" | "route" | "pin" | "store" | "check" | "alert";
+
 export interface StatusStyle {
-  className: string;
-  dotClassName: string;
+  tone: StatusTone;
+  icon: StatusIcon;
 }
 
 export const statusStyles: Record<MainStatus, StatusStyle> = {
-  NotFound: {
-    className: "bg-zinc-100 text-zinc-700 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700",
-    dotClassName: "bg-zinc-400",
-  },
-  InfoReceived: {
-    className: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:ring-sky-900",
-    dotClassName: "bg-sky-500",
-  },
-  InTransit: {
-    className: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-900",
-    dotClassName: "bg-blue-500",
-  },
-  OutForDelivery: {
-    className: "bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:ring-violet-900",
-    dotClassName: "bg-violet-500",
-  },
-  AvailableForPickup: {
-    className: "bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:ring-teal-900",
-    dotClassName: "bg-teal-500",
-  },
-  Delivered: {
-    className: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900",
-    dotClassName: "bg-emerald-500",
-  },
-  DeliveryFailure: {
-    className: "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-900",
-    dotClassName: "bg-amber-500",
-  },
-  Exception: {
-    className: "bg-red-50 text-red-700 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-900",
-    dotClassName: "bg-red-500",
-  },
-  Expired: {
-    className: "bg-zinc-100 text-zinc-600 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700",
-    dotClassName: "bg-zinc-400",
-  },
+  NotFound: { tone: "gray", icon: "clock" },
+  InfoReceived: { tone: "blue", icon: "route" },
+  InTransit: { tone: "blue", icon: "route" },
+  OutForDelivery: { tone: "violet", icon: "pin" },
+  AvailableForPickup: { tone: "teal", icon: "store" },
+  Delivered: { tone: "green", icon: "check" },
+  DeliveryFailure: { tone: "amber", icon: "alert" },
+  Exception: { tone: "red", icon: "alert" },
+  Expired: { tone: "gray", icon: "clock" },
 };
+
+/** Classi Tailwind (scritte per intero, così Tailwind le genera) per ogni tono. */
+export const toneClasses: Record<StatusTone, { soft: string; ink: string }> = {
+  gray: { soft: "bg-tone-gray-soft", ink: "text-tone-gray" },
+  blue: { soft: "bg-tone-blue-soft", ink: "text-tone-blue" },
+  violet: { soft: "bg-tone-violet-soft", ink: "text-tone-violet" },
+  teal: { soft: "bg-tone-teal-soft", ink: "text-tone-teal" },
+  green: { soft: "bg-tone-green-soft", ink: "text-tone-green" },
+  amber: { soft: "bg-tone-amber-soft", ink: "text-tone-amber" },
+  red: { soft: "bg-tone-red-soft", ink: "text-tone-red" },
+};
+
+export const progressSteps = ["Registrato", "In transito", "In consegna", "Consegnato"] as const;
+
+/** Fase della barra di avanzamento (0–3), ricavata dallo stato di 17TRACK: nessuna stima. */
+export function progressStepIndex(status: MainStatus | null): number {
+  switch (status) {
+    case "InTransit":
+    case "Exception":
+    case "Expired":
+      return 1;
+    case "OutForDelivery":
+    case "AvailableForPickup":
+    case "DeliveryFailure":
+      return 2;
+    case "Delivered":
+      return 3;
+    default:
+      return 0;
+  }
+}
 
 const statusLabels: Record<TrackingLanguage, Record<MainStatus, string>> = {
   it: {

@@ -1,11 +1,115 @@
 @import "tailwindcss";
 
-/* Tema scuro controllato dalla classe .dark su <html> (impostata da ThemeToggle). */
+/* Tema scuro controllato dalla classe .dark su <html> (impostata da ThemeSync). */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Palette Trakko: carta calda e inchiostro di giorno, notte quasi nera di sera, un solo accento arancio. */
+:root {
+  --paper: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #eceae4;
+  --line: #e4e2dc;
+  --line-strong: #cfccc4;
+  --faint: #d9d6cf;
+  --ink: #15161a;
+  --ink-2: #34363c;
+  --muted: #5e6068;
+  --accent: #ea580c;
+  --accent-ink: #c2410c;
+  --accent-soft: #fdebdd;
+  --on-accent: #ffffff;
+  --logo-tile: #ea580c;
+  --logo-glyph: #ffffff;
+
+  --tone-gray: #4b4d55;
+  --tone-gray-soft: #eeede9;
+  --tone-blue: #1d4ed8;
+  --tone-blue-soft: #e6eefc;
+  --tone-violet: #6d28d9;
+  --tone-violet-soft: #efe8fc;
+  --tone-teal: #0f766e;
+  --tone-teal-soft: #ddf3f0;
+  --tone-green: #15803d;
+  --tone-green-soft: #e3f4ea;
+  --tone-amber: #92400e;
+  --tone-amber-soft: #fdf1dc;
+  --tone-red: #a61b11;
+  --tone-red-soft: #fcecea;
+  --danger: #b42318;
+  --danger-fill: #c8321f;
+}
+
+.dark {
+  --paper: #0e0f11;
+  --surface: #17181c;
+  --surface-2: #24252b;
+  --line: #2b2d33;
+  --line-strong: #3a3c44;
+  --faint: #3a3c44;
+  --ink: #f4f3ef;
+  --ink-2: #d6d7dc;
+  --muted: #a3a5ad;
+  --accent: #f26a21;
+  --accent-ink: #fb8c4b;
+  --accent-soft: #2a1a10;
+  --on-accent: #0e0f11;
+  --logo-tile: #f26a21;
+  --logo-glyph: #0e0f11;
+
+  --tone-gray: #b8bac1;
+  --tone-gray-soft: #24252b;
+  --tone-blue: #93b4f8;
+  --tone-blue-soft: #172238;
+  --tone-violet: #c4b0f7;
+  --tone-violet-soft: #231a38;
+  --tone-teal: #6fd3c6;
+  --tone-teal-soft: #10262a;
+  --tone-green: #7dd3a0;
+  --tone-green-soft: #12261b;
+  --tone-amber: #f5c26b;
+  --tone-amber-soft: #2b200e;
+  --tone-red: #f8b4ab;
+  --tone-red-soft: #2a1412;
+  --danger: #f5a39a;
+  --danger-fill: #c8321f;
+}
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-faint: var(--faint);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-logo-tile: var(--logo-tile);
+  --color-logo-glyph: var(--logo-glyph);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+
+  --color-tone-gray: var(--tone-gray);
+  --color-tone-gray-soft: var(--tone-gray-soft);
+  --color-tone-blue: var(--tone-blue);
+  --color-tone-blue-soft: var(--tone-blue-soft);
+  --color-tone-violet: var(--tone-violet);
+  --color-tone-violet-soft: var(--tone-violet-soft);
+  --color-tone-teal: var(--tone-teal);
+  --color-tone-teal-soft: var(--tone-teal-soft);
+  --color-tone-green: var(--tone-green);
+  --color-tone-green-soft: var(--tone-green-soft);
+  --color-tone-amber: var(--tone-amber);
+  --color-tone-amber-soft: var(--tone-amber-soft);
+  --color-tone-red: var(--tone-red);
+  --color-tone-red-soft: var(--tone-red-soft);
 }
 
 body {
