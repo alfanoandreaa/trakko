@@ -8,7 +8,14 @@ import {
   deeplTargetByLanguage,
 } from "./translationTypes";
 
-const baseUrl = "https://api-free.deepl.com";
+// Le chiavi dei piani gratuiti finiscono con ":fx" e usano api-free (come fanno le librerie
+// ufficiali di DeepL). Le altre chiavi usano l'endpoint Pro.
+const freeBaseUrl = "https://api-free.deepl.com";
+const proBaseUrl = "https://api.deepl.com";
+
+function baseUrlForKey(apiKey: string): string {
+  return apiKey.endsWith(":fx") ? freeBaseUrl : proBaseUrl;
+}
 const requestTimeoutMs = 10_000;
 const maxCacheEntries = 5_000;
 
@@ -65,7 +72,7 @@ export async function translateWithDeepL(texts: string[], target: TrackingLangua
   const payload: DeepLTranslateRequest = { text: texts, target_lang: deeplTargetByLanguage[target] };
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/v2/translate`, {
+    response = await fetch(`${baseUrlForKey(apiKey)}/v2/translate`, {
       method: "POST",
       headers: {
         Authorization: `DeepL-Auth-Key ${apiKey}`,

@@ -76,6 +76,15 @@ describe("POST /api/translate", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("usa l'endpoint Pro per le chiavi senza :fx", async () => {
+    vi.stubEnv("DEEPL_API_KEY", "pro-key");
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ translations: [{ detected_source_language: "ZH", text: "Spedito" }] }),
+    );
+    await POST(makeRequest({ texts: ["已发货"], target: "it" }));
+    expect(String(fetchMock.mock.calls[0][0])).toBe("https://api.deepl.com/v2/translate");
+  });
+
   it("usa EN-GB come lingua inglese", async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json({ translations: [{ detected_source_language: "ZH", text: "Shipped" }] }),

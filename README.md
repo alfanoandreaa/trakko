@@ -24,7 +24,7 @@ Apri http://localhost:3000.
 | Nome | Obbligatoria | Descrizione |
 | --- | --- | --- |
 | `SEC_KEY_17TRACK` | Sì | Security key dell'API 17TRACK (dashboard 17TRACK → Settings → Security). |
-| `DEEPL_API_KEY` | No | Chiave dell'API DeepL Free (termina con `:fx`). Senza chiave l'app funziona lo stesso e mostra il testo originale con la nota "Traduzione non disponibile". |
+| `DEEPL_API_KEY` | No | Chiave dell'API DeepL. Le chiavi dei piani gratuiti finiscono con `:fx` e usano `api-free.deepl.com`; le altre usano `api.deepl.com`. Senza chiave l'app funziona lo stesso e mostra il testo originale con la nota "Traduzione non disponibile". |
 
 Entrambe sono usate solo dal server: mai esposte al browser, mai scritte nei log. I file `.env*` sono nel `.gitignore` (tranne `.env.example`, che è vuoto). Non committare mai le chiavi.
 
@@ -78,7 +78,8 @@ Corpo: `{ texts: string[], target: "it" | "en" }`. Risposta: `{ ok: true, transl
 
 - Ogni **nuovo** codice consuma 1 registrazione della quota 17TRACK. Ricercare o aggiornare un codice già tracciato è gratis.
 - Rate limit in memoria su `/api/track`: 30 richieste/minuto per IP; 5 nuove ricerche ogni 10 minuti per IP e 20 all'ora in totale; 6 refresh/minuto per IP e 60/minuto in totale.
-- Rate limit su `/api/translate`: 20 richieste/minuto per IP, 20.000 caratteri/ora per IP, 100.000 caratteri/giorno in totale (DeepL Free: 500.000 caratteri al mese).
+- Rate limit su `/api/translate`: 20 richieste/minuto per IP, 20.000 caratteri/ora per IP, 100.000 caratteri/giorno in totale.
+- DeepL non vende più il piano API Free (500.000 caratteri al mese): i nuovi account ricevono il piano API Developer, con **1.000.000 di caratteri in totale che non si rinnovano**. Per questo Trakko salta i testi già nella lingua giusta e tiene in cache ogni traduzione.
 - Su Vercel i limiti e la cache del server sono per istanza: protezione di base, non un tetto garantito.
 
 ## Limiti noti su iOS (Safari)
