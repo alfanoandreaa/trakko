@@ -9,7 +9,7 @@ import type {
   MainStatus,
 } from "./seventeenTrackTypes";
 import { TrackError, mapApiErrorCode } from "./trackErrors";
-import type { TrackEvent, TrackPlace, TrackResult } from "./trackTypes";
+import type { RefreshItem, TrackEvent, TrackPlace, TrackResult } from "./trackTypes";
 
 const baseUrl = "https://api.17track.net/track/v2.4";
 const requestTimeoutMs = 10_000;
@@ -123,17 +123,48 @@ export interface TrackInfoOutcome {
 
 export async function getTrackInfo(number: string): Promise<TrackInfoOutcome> {
   const envelope = await callApi("gettrackinfo", [{ number }]);
+  const outcome = outcomeForNumber(envelope, number, true);
+  if (outcome instanceof TrackError) throw outcome;
+  return outcome;
+}
+
+/**
+ * Legge più codici con una sola chiamata a /gettrackinfo (solo lettura: non registra
+ * nulla e non consuma quota). Gli errori dei singoli codici non fanno fallire gli altri.
+ */
+export async function getTrackInfoBatch(numbers: string[]): Promise<RefreshItem[]> {
+  if (numbers.length === 0) return [];
+  const envelope = await callApi(
+    "gettrackinfo",
+    numbers.map((number) => ({ number })),
+  );
+  return numbers.map((number): RefreshItem => {
+    const outcome = outcomeForNumber(envelope, number, false);
+    if (outcome instanceof TrackError) {
+      return { number, ok: false, code: outcome.code };
+    }
+    return { number, ok: true, pending: outcome.pending, result: outcome.result };
+  });
+}
+
+/**
+ * Estrae l'esito di un numero dalla risposta. Con `single` true (un solo numero inviato)
+ * accetta anche voci con il numero scritto in modo diverso, come faceva la versione precedente.
+ */
+function outcomeForNumber(envelope: ApiEnvelope, number: string, single: boolean): TrackInfoOutcome | TrackError {
   const allAccepted = envelope.data?.accepted ?? [];
   const matchingItems = allAccepted.filter((item) => item.number?.toUpperCase() === number);
-  const acceptedItems = matchingItems.length > 0 ? matchingItems : allAccepted;
+  const acceptedItems = matchingItems.length > 0 || !single ? matchingItems : allAccepted;
 
   if (acceptedItems.length === 0) {
-    const rejection = findRejection(envelope, number);
+    const rejected = envelope.data?.rejected ?? [];
+    const rejection =
+      rejected.find((item) => item.number?.toUpperCase() === number) ?? (single ? rejected[0] : undefined);
     const errorCode = rejection?.error?.code ?? 0;
     if (errorCode === errorNoInfoYet) {
       return { pending: true, result: null };
     }
-    throw new TrackError(rejection ? mapApiErrorCode(errorCode) : "NOT_FOUND");
+    return new TrackError(rejection ? mapApiErrorCode(errorCode) : "NOT_FOUND");
   }
 
   // Se il numero corrisponde a più corrieri, scegli quello con più eventi.

@@ -46,7 +46,10 @@ export type TrackErrorCode =
   | "NETWORK"
   | "UPSTREAM";
 
-export type TrackMode = "start" | "poll";
+export type TrackMode = "start" | "poll" | "refresh";
+
+/** Numero massimo di codici per richiesta "refresh" (limite di /gettrackinfo in 17TRACK v2.4). */
+export const MAX_REFRESH_NUMBERS = 40;
 
 export interface TrackSuccessResponse {
   ok: true;
@@ -64,3 +67,15 @@ export interface TrackErrorResponse {
 }
 
 export type TrackApiResponse = TrackSuccessResponse | TrackErrorResponse;
+
+/** Esito di un singolo codice nella modalità "refresh". */
+export type RefreshItem =
+  | { number: string; ok: true; pending: boolean; result: TrackResult | null }
+  | { number: string; ok: false; code: TrackErrorCode };
+
+export interface RefreshSuccessResponse {
+  ok: true;
+  items: RefreshItem[];
+}
+
+export type RefreshApiResponse = RefreshSuccessResponse | TrackErrorResponse;
