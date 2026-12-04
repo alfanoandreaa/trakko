@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { ConfirmInline } from "@/components/Feedback";
-import { MoreIcon } from "@/components/Icons";
+import { CalendarIcon, MoreIcon } from "@/components/Icons";
 import { NameEditor } from "@/components/NameEditor";
-import { StatusBadge } from "@/components/StatusBadge";
+import { StatusBadge, StatusTile } from "@/components/StatusBadge";
 import { formatEstimatedDelivery, formatRelativeTime, formatShortDate } from "@/lib/formatters";
 import { type StoredPackage, displayName } from "@/lib/packageStore";
 import type { TrackingLanguage } from "@/lib/translationTypes";
@@ -35,124 +35,118 @@ export function PackageCard({
 }: PackageCardProps) {
   const [mode, setMode] = useState<CardMode>("idle");
   const isArchived = item.archivedAt !== null;
+  const isDelivered = item.status === "Delivered";
   const name = displayName(item);
   const estimated =
-    !isArchived && item.status !== "Delivered" && item.estimatedDelivery
-      ? formatEstimatedDelivery(item.estimatedDelivery)
-      : null;
-  const deliveredOn = item.status === "Delivered" ? formatShortDate(item.deliveredAt) : null;
+    !isArchived && !isDelivered && item.estimatedDelivery ? formatEstimatedDelivery(item.estimatedDelivery) : null;
+  const deliveredOn = isDelivered ? formatShortDate(item.deliveredAt) : null;
   const hasEvents = (item.result?.events.length ?? 0) > 0 || item.lastEvent !== null;
+  const meta = [item.carrierName, item.name ? item.number : null].filter(Boolean).join(" · ");
 
   const changeMode = (next: CardMode) => {
     setMode(next);
     onEditingChange(next === "renaming");
   };
 
-  const subtitle = [item.name ? item.number : null, item.carrierName].filter(Boolean).join(" · ");
-
   return (
-    <li className="rounded-2xl border border-zinc-200 bg-white shadow-sm transition dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="flex items-start gap-1">
-        {mode === "renaming" ? (
-          <div className="min-w-0 flex-1 p-3">
-            <NameEditor
-              initialName={item.name ?? ""}
-              onSave={onRename}
-              onClose={() => changeMode("idle")}
-            />
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpen}
-            className="min-w-0 flex-1 rounded-2xl p-4 pr-1 text-left transition hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:hover:bg-zinc-800/50"
-          >
-            <span className="flex items-start justify-between gap-3">
-              <span className="min-w-0">
-                <span className={`block truncate font-semibold text-zinc-900 dark:text-zinc-50 ${item.name ? "" : "font-mono text-sm"}`}>
+    <li className="relative rounded-[20px] border border-line bg-surface transition hover:border-line-strong">
+      <div className="flex gap-3 py-3.5 pr-2 pl-3.5">
+        <StatusTile status={item.status} />
+
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex items-start gap-1">
+            {mode === "renaming" ? (
+              <div className="min-w-0 flex-1 pr-1.5">
+                <NameEditor initialName={item.name ?? ""} onSave={onRename} onClose={() => changeMode("idle")} />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpen}
+                className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span className={`block truncate text-base font-bold tracking-[-0.01em] text-ink ${item.name ? "" : "font-mono"}`}>
                   {name}
                 </span>
-                {subtitle && (
-                  <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</span>
-                )}
+                {meta && <span className="mt-0.5 block truncate text-xs text-muted">{meta}</span>}
+                {/* Il tap su tutta la card apre il dettaglio: l'area cliccabile copre anche le righe sotto. */}
+                <span className="absolute inset-0" aria-hidden />
+              </button>
+            )}
+            {mode !== "renaming" && (
+              <button
+                type="button"
+                onClick={() => changeMode(mode === "idle" ? "actions" : "idle")}
+                aria-expanded={mode !== "idle"}
+                aria-label={`Azioni per ${name}`}
+                className={`relative z-10 -mt-1.5 flex size-9 shrink-0 items-center justify-center rounded-full transition ${
+                  mode === "idle" ? "text-muted hover:bg-surface-2 hover:text-ink" : "bg-surface-2 text-ink"
+                }`}
+              >
+                <MoreIcon className="size-[18px]" />
+              </button>
+            )}
+          </div>
+
+          {item.lastEvent && !isArchived && (
+            <p className="line-clamp-2 pr-2 text-sm leading-snug text-ink-2">{getDescription(item.lastEvent.description)}</p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pr-1.5">
+            {isArchived && deliveredOn ? (
+              <span className="inline-flex h-6 items-center rounded-full bg-tone-green-soft px-2.5 text-xs font-semibold text-tone-green">
+                Consegnato il {deliveredOn}
               </span>
+            ) : (
               <StatusBadge status={item.status} hasEvents={hasEvents} language={language} size="sm" />
-            </span>
-            {item.lastEvent && (
-              <span className="mt-2 line-clamp-2 block text-sm text-zinc-700 dark:text-zinc-300">
-                {getDescription(item.lastEvent.description)}
+            )}
+            {estimated && (
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-xs font-bold text-accent-ink">
+                <CalendarIcon className="size-[13px]" />
+                {estimated.short}
               </span>
             )}
-            <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-              {estimated && (
-                <span className="font-medium text-orange-600 dark:text-orange-400">Arrivo: {estimated.short}</span>
-              )}
-              {deliveredOn && (
-                <span className="font-medium text-emerald-700 dark:text-emerald-400">Consegnato il {deliveredOn}</span>
-              )}
-              <span>Aggiornato {formatRelativeTime(item.updatedAt)}</span>
-            </span>
-          </button>
-        )}
-        {mode !== "renaming" && (
-          <button
-            type="button"
-            onClick={() => changeMode(mode === "idle" ? "actions" : "idle")}
-            aria-expanded={mode !== "idle"}
-            aria-label={`Azioni per ${name}`}
-            className="m-2 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-          >
-            <MoreIcon />
-          </button>
-        )}
+            <span className="ml-auto text-xs text-muted">{formatRelativeTime(item.updatedAt)}</span>
+          </div>
+
+          {mode === "actions" && (
+            <div className="relative z-10 mt-1.5 flex gap-2 pr-1.5">
+              {!isArchived && <CardAction label="Rinomina" onClick={() => changeMode("renaming")} />}
+              <CardAction
+                label={isArchived ? "Ripristina" : "Archivia"}
+                onClick={() => {
+                  changeMode("idle");
+                  onArchiveChange(!isArchived);
+                }}
+              />
+              <CardAction label="Elimina" danger onClick={() => changeMode("confirmDelete")} />
+            </div>
+          )}
+
+          {mode === "confirmDelete" && (
+            <div className="relative z-10 mt-1.5 pr-1.5">
+              <ConfirmInline
+                question="Eliminare questo pacco?"
+                confirmLabel="Elimina"
+                onConfirm={onDelete}
+                onCancel={() => changeMode("idle")}
+              />
+            </div>
+          )}
+        </div>
       </div>
-
-      {mode === "actions" && (
-        <div className="flex flex-wrap gap-2 border-t border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
-          {!isArchived && <ActionButton label="Rinomina" onClick={() => changeMode("renaming")} />}
-          <ActionButton
-            label={isArchived ? "Ripristina" : "Archivia"}
-            onClick={() => {
-              changeMode("idle");
-              onArchiveChange(!isArchived);
-            }}
-          />
-          <ActionButton label="Elimina" tone="danger" onClick={() => changeMode("confirmDelete")} />
-        </div>
-      )}
-
-      {mode === "confirmDelete" && (
-        <div className="border-t border-zinc-100 p-2 dark:border-zinc-800">
-          <ConfirmInline
-            question={`Eliminare ${name}?`}
-            confirmLabel="Elimina"
-            onConfirm={onDelete}
-            onCancel={() => changeMode("idle")}
-          />
-        </div>
-      )}
     </li>
   );
 }
 
-export function ActionButton({
-  label,
-  onClick,
-  tone = "default",
-}: {
-  label: string;
-  onClick: () => void;
-  tone?: "default" | "danger";
-}) {
-  const toneClass =
-    tone === "danger"
-      ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-      : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800";
+export function CardAction({ label, onClick, danger = false }: { label: string; onClick: () => void; danger?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full border border-zinc-200 px-3.5 py-1.5 text-sm font-medium transition dark:border-zinc-700 ${toneClass}`}
+      className={`h-10 flex-1 rounded-xl border border-line bg-surface text-sm font-semibold transition hover:bg-surface-2 ${
+        danger ? "text-danger" : "text-ink"
+      }`}
     >
       {label}
     </button>
