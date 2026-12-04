@@ -1,18 +1,21 @@
-import { formatEventDateTime } from "@/lib/formatters";
+import { formatEventDateTime, formatEventLocation } from "@/lib/formatters";
 import type { TrackEvent } from "@/lib/trackTypes";
 
 interface TimelineProps {
   events: TrackEvent[];
   showCarrier: boolean;
+  /** Restituisce il testo da mostrare (tradotto o originale). */
+  getDescription: (text: string) => string;
 }
 
-export function Timeline({ events, showCarrier }: TimelineProps) {
+export function Timeline({ events, showCarrier, getDescription }: TimelineProps) {
   return (
     <ol className="relative">
       {events.map((event, index) => {
         const { date, time } = formatEventDateTime(event);
         const isLatest = index === 0;
         const isLast = index === events.length - 1;
+        const location = formatEventLocation(event.location);
 
         return (
           <li key={event.id} className="relative flex gap-4 pb-6 last:pb-0">
@@ -41,12 +44,12 @@ export function Timeline({ events, showCarrier }: TimelineProps) {
                   isLatest ? "font-semibold text-zinc-900 dark:text-zinc-50" : "text-zinc-700 dark:text-zinc-300"
                 }`}
               >
-                {event.description}
+                {getDescription(event.description)}
               </p>
-              {(event.location || (showCarrier && event.carrierName)) && (
+              {(location || (showCarrier && event.carrierName)) && (
                 <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  {event.location}
-                  {event.location && showCarrier && event.carrierName && " · "}
+                  {location}
+                  {location && showCarrier && event.carrierName && " · "}
                   {showCarrier && event.carrierName}
                 </p>
               )}

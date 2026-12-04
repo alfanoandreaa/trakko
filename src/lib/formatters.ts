@@ -1,60 +1,110 @@
 import type { MainStatus, TrackEvent, TrackPlace } from "./trackTypes";
+import type { TrackingLanguage } from "./translationTypes";
 
 export interface StatusStyle {
-  label: string;
   className: string;
   dotClassName: string;
 }
 
 export const statusStyles: Record<MainStatus, StatusStyle> = {
   NotFound: {
-    label: "Nessuna informazione",
     className: "bg-zinc-100 text-zinc-700 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700",
     dotClassName: "bg-zinc-400",
   },
   InfoReceived: {
-    label: "Info ricevute",
     className: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:ring-sky-900",
     dotClassName: "bg-sky-500",
   },
   InTransit: {
-    label: "In transito",
     className: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-900",
     dotClassName: "bg-blue-500",
   },
   OutForDelivery: {
-    label: "In consegna",
     className: "bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:ring-violet-900",
     dotClassName: "bg-violet-500",
   },
   AvailableForPickup: {
-    label: "Pronto per il ritiro",
     className: "bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:ring-teal-900",
     dotClassName: "bg-teal-500",
   },
   Delivered: {
-    label: "Consegnato",
     className: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900",
     dotClassName: "bg-emerald-500",
   },
   DeliveryFailure: {
-    label: "Consegna non riuscita",
     className: "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-900",
     dotClassName: "bg-amber-500",
   },
   Exception: {
-    label: "Eccezione",
     className: "bg-red-50 text-red-700 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-900",
     dotClassName: "bg-red-500",
   },
   Expired: {
-    label: "Tracciamento scaduto",
     className: "bg-zinc-100 text-zinc-600 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700",
     dotClassName: "bg-zinc-400",
   },
 };
 
+const statusLabels: Record<TrackingLanguage, Record<MainStatus, string>> = {
+  it: {
+    NotFound: "Nessuna informazione",
+    InfoReceived: "Info ricevute",
+    InTransit: "In transito",
+    OutForDelivery: "In consegna",
+    AvailableForPickup: "Pronto per il ritiro",
+    Delivered: "Consegnato",
+    DeliveryFailure: "Consegna non riuscita",
+    Exception: "Eccezione",
+    Expired: "Tracciamento scaduto",
+  },
+  en: {
+    NotFound: "No information",
+    InfoReceived: "Info received",
+    InTransit: "In transit",
+    OutForDelivery: "Out for delivery",
+    AvailableForPickup: "Ready for pickup",
+    Delivered: "Delivered",
+    DeliveryFailure: "Delivery failed",
+    Exception: "Exception",
+    Expired: "Tracking expired",
+  },
+};
+
+const pendingLabels: Record<TrackingLanguage, string> = { it: "In attesa", en: "Pending" };
+
+/**
+ * Etichetta dello stato nella lingua del tracciamento (tradotta in locale, senza DeepL).
+ * "NotFound" senza eventi (codice appena registrato) diventa "In attesa".
+ */
+export function formatStatusLabel(status: MainStatus, language: TrackingLanguage, hasEvents: boolean): string {
+  if (status === "NotFound" && !hasEvents) return pendingLabels[language];
+  return statusLabels[language][status];
+}
+
 /** Traduzioni dei sotto-stati più comuni di 17TRACK. */
+const subStatusLabelsEn: Record<string, string> = {
+  InTransit_PickedUp: "Picked up by the carrier",
+  InTransit_Departure: "Departed",
+  InTransit_Arrival: "Arrived at destination",
+  InTransit_CustomsProcessing: "In customs",
+  InTransit_CustomsReleased: "Released by customs",
+  InTransit_CustomsRequiringInformation: "Customs needs information",
+  DeliveryFailure_NoBody: "Recipient not available",
+  DeliveryFailure_Security: "Security issue",
+  DeliveryFailure_Rejected: "Refused by recipient",
+  DeliveryFailure_InvalidAddress: "Invalid address",
+  Exception_Returning: "Returning to sender",
+  Exception_Returned: "Returned to sender",
+  Exception_NoBody: "Recipient not found",
+  Exception_Security: "Security issue",
+  Exception_Damage: "Damaged",
+  Exception_Rejected: "Refused",
+  Exception_Delayed: "Delayed",
+  Exception_Lost: "Lost",
+  Exception_Destroyed: "Destroyed",
+  Exception_Cancel: "Cancelled",
+};
+
 const subStatusLabels: Record<string, string> = {
   InTransit_PickedUp: "Ritirato dal corriere",
   InTransit_Departure: "Partito",
@@ -78,9 +128,9 @@ const subStatusLabels: Record<string, string> = {
   Exception_Cancel: "Annullato",
 };
 
-export function formatSubStatus(subStatus: string | null): string | null {
+export function formatSubStatus(subStatus: string | null, language: TrackingLanguage = "it"): string | null {
   if (!subStatus || subStatus.endsWith("_Other") || !subStatus.includes("_")) return null;
-  return subStatusLabels[subStatus] ?? null;
+  return (language === "en" ? subStatusLabelsEn : subStatusLabels)[subStatus] ?? null;
 }
 
 const regionNames = new Intl.DisplayNames(["it"], { type: "region" });
@@ -95,6 +145,13 @@ export function formatCountry(code: string | null): string | null {
     }
   }
   return code;
+}
+
+/** Località di un evento: se è solo un codice paese (es. "IT") mostra il nome del paese. */
+export function formatEventLocation(location: string | null): string | null {
+  if (!location) return null;
+  const trimmed = location.trim();
+  return /^[A-Za-z]{2}$/.test(trimmed) ? formatCountry(trimmed) : trimmed;
 }
 
 export function formatPlace(place: TrackPlace | null): string | null {
@@ -139,11 +196,71 @@ export function formatEventDateTime(event: TrackEvent): { date: string; time: st
   return { date, time };
 }
 
-export function formatEstimatedDelivery(range: { from: string | null; to: string | null }): string | null {
-  const from = range.from ? formatDateOnly(range.from, longDateFormatter) : null;
-  const to = range.to ? formatDateOnly(range.to, longDateFormatter) : null;
-  if (from && to && from !== to) return `tra ${from} e ${to}`;
-  return from ?? to;
+interface DateParts {
+  date: Date;
+  day: number;
+  month: number;
+  year: number;
+}
+
+function parseDateOnly(value: string | null): DateParts | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month, day));
+  return Number.isNaN(date.getTime()) ? null : { date, day, month, year };
+}
+
+const monthFormatter = new Intl.DateTimeFormat("it-IT", { month: "long", timeZone: "UTC" });
+const shortMonthFormatter = new Intl.DateTimeFormat("it-IT", { month: "short", timeZone: "UTC" });
+const shortWeekdayFormatter = new Intl.DateTimeFormat("it-IT", { weekday: "short", timeZone: "UTC" });
+
+/** "il 5", "l'8", "l'11", "il 1°". */
+function dayWithArticle(day: number): string {
+  if (day === 8 || day === 11) return `l'${day}`;
+  return day === 1 ? "il 1°" : `il ${day}`;
+}
+
+export interface EstimatedDeliveryText {
+  /** Testo lungo per il dettaglio: "martedì 8 dicembre" oppure "tra il 5 e il 9 dicembre". */
+  long: string;
+  /** Testo breve per le card: "mar 8 dic" oppure "5–9 dic". */
+  short: string;
+}
+
+/** Formatta la consegna stimata fornita da 17TRACK. Nessuna stima calcolata da noi. */
+export function formatEstimatedDelivery(range: { from: string | null; to: string | null }): EstimatedDeliveryText | null {
+  const from = parseDateOnly(range.from);
+  const to = parseDateOnly(range.to);
+  const single = from && to && from.date.getTime() === to.date.getTime() ? from : (from && !to ? from : !from ? to : null);
+
+  if (single) {
+    return {
+      long: longDateFormatter.format(single.date),
+      short: `${shortWeekdayFormatter.format(single.date)} ${single.day} ${shortMonthFormatter.format(single.date)}`,
+    };
+  }
+  if (!from || !to) return null;
+
+  const [start, end] = from.date < to.date ? [from, to] : [to, from];
+  const sameMonth = start.month === end.month && start.year === end.year;
+  const endMonth = monthFormatter.format(end.date);
+  const long = sameMonth
+    ? `tra ${dayWithArticle(start.day)} e ${dayWithArticle(end.day)} ${endMonth}`
+    : `tra ${dayWithArticle(start.day)} ${monthFormatter.format(start.date)} e ${dayWithArticle(end.day)} ${endMonth}`;
+  const short = sameMonth
+    ? `${start.day}–${end.day} ${shortMonthFormatter.format(end.date)}`
+    : `${start.day} ${shortMonthFormatter.format(start.date)} – ${end.day} ${shortMonthFormatter.format(end.date)}`;
+  return { long, short };
+}
+
+/** "4 dic 2026" da una data ISO o "YYYY-MM-DD" (senza spostamenti di fuso). */
+export function formatShortDate(value: string | null): string | null {
+  const parts = parseDateOnly(value);
+  return parts ? dateFormatter.format(parts.date) : null;
 }
 
 export function formatRelativeTime(timestamp: number): string {
