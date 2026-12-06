@@ -93,3 +93,7 @@ Corpo: `{ texts: string[], target: "it" | "en" }`. Risposta: `{ ok: true, transl
 - `npm run build` – build di produzione
 - `npm run lint` – ESLint
 - `npm test` – test (route `refresh` e `translate` con `fetch` simulato, raccolta, date)
+
+## Liquid glass
+
+Bottoni, tab, card e switch usano [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copiato in `src/components/liquid-glass/` così com'è: non modificare quei file, personalizza solo con props e classi `bg-*`/`text-*`. Dipende da `@ui-sdk/core` e `@ui-sdk/react`, bloccati alla stessa versione esatta (beta). La cartella è esclusa da ESLint. Senza WebGL2 i componenti mostrano il loro aspetto CSS.

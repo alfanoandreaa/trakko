@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ConfirmInline } from "@/components/Feedback";
 import { RefreshIcon, Spinner } from "@/components/Icons";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { PackageCard } from "@/components/PackageCard";
 import { formatRelativeTime } from "@/lib/formatters";
 import type { StoredPackage } from "@/lib/packageStore";
@@ -43,39 +44,43 @@ export function PackageCollection(props: PackageCollectionProps) {
           I miei pacchi
         </h2>
         {tab === "active" && active.length > 0 && (
-          <button
-            type="button"
+          <GlassButton
             onClick={props.onRefreshAll}
             disabled={isRefreshing}
-            className="-mr-2.5 flex h-11 items-center gap-1.5 px-2.5 text-sm font-semibold text-accent-ink transition disabled:opacity-60"
+            material="tinted"
+            icon={isRefreshing ? <Spinner /> : <RefreshIcon />}
+            iconPosition="start"
+            className="bg-accent-soft px-4 text-accent-ink"
           >
-            {isRefreshing ? <Spinner className="size-4" /> : <RefreshIcon />}
             {isRefreshing ? "Aggiorno…" : "Aggiorna tutti"}
-          </button>
+          </GlassButton>
         )}
         {tab === "archived" && archived.length > 0 && !confirmClear && (
-          <button
-            type="button"
+          <GlassButton
             onClick={() => setConfirmClear(true)}
-            className="-mr-2.5 h-11 px-2.5 text-sm font-semibold text-danger"
+            material="tinted"
+            className="bg-tone-red-soft px-4 text-danger"
           >
             Svuota archivio
-          </button>
+          </GlassButton>
         )}
       </div>
 
-      <div role="tablist" aria-label="Filtra pacchi" className="grid grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1">
-        <TabButton selected={tab === "active"} onClick={() => onTabChange("active")} label="In corso" count={active.length} />
-        <TabButton
-          selected={tab === "archived"}
-          onClick={() => {
-            setConfirmClear(false);
-            onTabChange("archived");
-          }}
-          label="Archiviati"
-          count={archived.length}
-        />
-      </div>
+      <GlassTabs<CollectionTab>
+        aria-label="Filtra pacchi"
+        size="lg"
+        value={tab}
+        onValueChange={(next) => {
+          setConfirmClear(false);
+          onTabChange(next);
+        }}
+        options={[
+          { value: "active", label: <TabLabel label="In corso" count={active.length} /> },
+          { value: "archived", label: <TabLabel label="Archiviati" count={archived.length} /> },
+        ]}
+        highlightClassName="bg-surface dark:bg-line-strong"
+        className="grid w-full grid-cols-2"
+      />
 
       {tab === "active" && lastRefreshAt && active.length > 0 && (
         <p className="-mt-0.5 ml-0.5 text-xs text-muted">Aggiornati {formatRelativeTime(lastRefreshAt)}</p>
@@ -93,7 +98,7 @@ export function PackageCollection(props: PackageCollectionProps) {
         />
       )}
 
-      <div role="tabpanel" aria-label={tab === "active" ? "In corso" : "Archiviati"}>
+      <div role="region" aria-label={tab === "active" ? "In corso" : "Archiviati"}>
         {items.length === 0 ? (
           <p className="rounded-[20px] border-[1.5px] border-dashed border-line-strong px-5 py-8 text-center text-sm leading-relaxed text-muted">
             {tab === "active"
@@ -122,19 +127,11 @@ export function PackageCollection(props: PackageCollectionProps) {
   );
 }
 
-function TabButton({ selected, onClick, label, count }: { selected: boolean; onClick: () => void; label: string; count: number }) {
+function TabLabel({ label, count }: { label: string; count: number }) {
   return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      onClick={onClick}
-      className={`h-10 rounded-[10px] text-sm transition ${
-        selected ? "bg-surface font-bold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "font-semibold text-muted hover:text-ink"
-      }`}
-    >
-      {label} <span className="font-medium text-muted tabular-nums">{count}</span>
-    </button>
+    <>
+      {label} <span className="font-medium tabular-nums opacity-70">{count}</span>
+    </>
   );
 }
 

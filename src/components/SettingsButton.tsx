@@ -3,6 +3,7 @@
 import { useRef } from "react";
 
 import { CloseIcon, GearIcon } from "@/components/Icons";
+import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { useSettings } from "@/hooks/useSettings";
 import type { ThemePreference } from "@/lib/settings";
 import type { TrackingLanguage } from "@/lib/translationTypes";
@@ -24,15 +25,15 @@ export function SettingsButton() {
 
   return (
     <>
-      <button
-        type="button"
+      <GlassButton
         onClick={() => dialogRef.current?.showModal()}
         aria-label="Impostazioni"
         title="Impostazioni"
-        className="flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        <GearIcon className="size-[22px]" />
-      </button>
+        material="tinted"
+        size="lg"
+        icon={<GearIcon />}
+        className="w-12 !px-0 bg-surface-2 text-ink [&_svg]:size-[22px]"
+      />
 
       {/* Pannello dal basso su telefono, finestra centrata su schermi più larghi. */}
       <dialog
@@ -49,14 +50,13 @@ export function SettingsButton() {
             <h2 id="settings-title" className="text-[22px] font-extrabold tracking-[-0.03em]">
               Impostazioni
             </h2>
-            <button
-              type="button"
+            <GlassButton
               onClick={() => dialogRef.current?.close()}
               aria-label="Chiudi impostazioni"
-              className="-mr-2 flex size-11 items-center justify-center rounded-full bg-surface-2 text-ink"
-            >
-              <CloseIcon className="size-[18px]" />
-            </button>
+              material="tinted"
+              icon={<CloseIcon />}
+              className="-mr-1 w-10 !px-0 bg-surface-2 text-ink"
+            />
           </div>
 
           <fieldset className="flex flex-col gap-2.5">
@@ -64,24 +64,16 @@ export function SettingsButton() {
             <p className="-mt-0.5 text-[13px] leading-relaxed text-muted">
               Traduce gli aggiornamenti del corriere e lo stato del pacco. L&apos;interfaccia resta in italiano.
             </p>
-            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1">
-              {languageOptions.map((option) => (
-                <label
-                  key={option.value}
-                  className="flex h-11 cursor-pointer items-center justify-center rounded-xl text-[15px] font-medium text-muted transition has-checked:bg-surface has-checked:font-bold has-checked:text-ink has-checked:shadow-[0_1px_3px_rgba(0,0,0,0.12)] has-focus-visible:outline-2 has-focus-visible:outline-accent dark:has-checked:bg-line-strong"
-                >
-                  <input
-                    type="radio"
-                    name="trkLanguage"
-                    value={option.value}
-                    checked={settings.trackingLanguage === option.value}
-                    onChange={() => updateSettings({ trackingLanguage: option.value })}
-                    className="sr-only"
-                  />
-                  {option.label}
-                </label>
-              ))}
-            </div>
+            <GlassTabs<TrackingLanguage>
+              aria-label="Lingua del tracciamento"
+              size="lg"
+              name="trkLanguage"
+              value={settings.trackingLanguage}
+              onValueChange={(value) => updateSettings({ trackingLanguage: value })}
+              options={languageOptions}
+              highlightClassName="bg-surface dark:bg-line-strong"
+              className="grid w-full grid-cols-2"
+            />
           </fieldset>
 
           <fieldset className="flex flex-col gap-2.5">

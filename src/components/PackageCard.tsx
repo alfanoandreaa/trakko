@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ConfirmInline } from "@/components/Feedback";
 import { CalendarIcon, MoreIcon } from "@/components/Icons";
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from "@/components/liquid-glass";
 import { NameEditor } from "@/components/NameEditor";
 import { StatusBadge, StatusTile } from "@/components/StatusBadge";
 import { formatEstimatedDelivery, formatRelativeTime, formatShortDate } from "@/lib/formatters";
@@ -49,8 +50,8 @@ export function PackageCard({
   };
 
   return (
-    <li className="relative rounded-[20px] border border-line bg-surface transition hover:border-line-strong">
-      <div className="flex gap-3 py-3.5 pr-2 pl-3.5">
+    <li>
+      <GlassCard className="relative flex gap-3 rounded-[20px] py-3.5 pr-2 pl-3.5">
         <StatusTile status={item.status} />
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -74,17 +75,14 @@ export function PackageCard({
               </button>
             )}
             {mode !== "renaming" && (
-              <button
-                type="button"
+              <GlassButton
                 onClick={() => changeMode(mode === "idle" ? "actions" : "idle")}
                 aria-expanded={mode !== "idle"}
                 aria-label={`Azioni per ${name}`}
-                className={`relative z-10 -mt-1.5 flex size-9 shrink-0 items-center justify-center rounded-full transition ${
-                  mode === "idle" ? "text-muted hover:bg-surface-2 hover:text-ink" : "bg-surface-2 text-ink"
-                }`}
-              >
-                <MoreIcon className="size-[18px]" />
-              </button>
+                material="tinted"
+                icon={<MoreIcon />}
+                className={`relative z-10 -mt-1 w-9 !px-0 ${mode === "idle" ? "bg-surface-2 text-muted" : "bg-line-strong text-ink"}`}
+              />
             )}
           </div>
 
@@ -110,16 +108,21 @@ export function PackageCard({
           </div>
 
           {mode === "actions" && (
-            <div className="relative z-10 mt-1.5 flex gap-2 pr-1.5">
-              {!isArchived && <CardAction label="Rinomina" onClick={() => changeMode("renaming")} />}
-              <CardAction
-                label={isArchived ? "Ripristina" : "Archivia"}
-                onClick={() => {
-                  changeMode("idle");
-                  onArchiveChange(!isArchived);
-                }}
+            <div className="relative z-10 mt-1.5 pr-1.5">
+              <CardActions
+                label={`Azioni per ${name}`}
+                actions={[
+                  ...(isArchived ? [] : [{ label: "Rinomina", onClick: () => changeMode("renaming") }]),
+                  {
+                    label: isArchived ? "Ripristina" : "Archivia",
+                    onClick: () => {
+                      changeMode("idle");
+                      onArchiveChange(!isArchived);
+                    },
+                  },
+                  { label: "Elimina", danger: true, onClick: () => changeMode("confirmDelete") },
+                ]}
               />
-              <CardAction label="Elimina" danger onClick={() => changeMode("confirmDelete")} />
             </div>
           )}
 
@@ -134,21 +137,30 @@ export function PackageCard({
             </div>
           )}
         </div>
-      </div>
+      </GlassCard>
     </li>
   );
 }
 
-export function CardAction({ label, onClick, danger = false }: { label: string; onClick: () => void; danger?: boolean }) {
+export interface CardActionItem {
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+}
+
+/** Azioni correlate (Rinomina, Archivia, Elimina) in un unico corpo di vetro. */
+export function CardActions({ label, actions }: { label: string; actions: CardActionItem[] }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`h-10 flex-1 rounded-xl border border-line bg-surface text-sm font-semibold transition hover:bg-surface-2 ${
-        danger ? "text-danger" : "text-ink"
-      }`}
-    >
-      {label}
-    </button>
+    <GlassButtonGroup aria-label={label} size="lg" className="w-full bg-surface-2 text-ink">
+      {actions.map((action) => (
+        <GlassButtonGroupItem
+          key={action.label}
+          onClick={action.onClick}
+          className={`flex-1 text-sm ${action.danger ? "text-danger" : ""}`}
+        >
+          {action.label}
+        </GlassButtonGroupItem>
+      ))}
+    </GlassButtonGroup>
   );
 }

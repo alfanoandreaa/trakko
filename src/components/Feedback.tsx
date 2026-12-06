@@ -1,3 +1,5 @@
+import { GlassButton, GlassCard } from "@/components/liquid-glass";
+
 interface LoadingCardProps {
   title: string;
   detail: string;
@@ -7,7 +9,7 @@ interface LoadingCardProps {
 
 export function LoadingCard({ title, detail, progress }: LoadingCardProps) {
   return (
-    <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-surface p-5">
+    <GlassCard className="relative flex flex-col gap-4 rounded-[22px] p-5">
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-5 animate-spin" aria-hidden>
@@ -30,13 +32,13 @@ export function LoadingCard({ title, detail, progress }: LoadingCardProps) {
         <div className="h-3 w-[85%] animate-pulse rounded-md bg-surface-2" />
         <div className="h-3 w-[65%] animate-pulse rounded-md bg-surface-2" />
       </div>
-    </section>
+    </GlassCard>
   );
 }
 
 export function ErrorCard({ title, message, onRetry }: { title: string; message: string; onRetry?: () => void }) {
   return (
-    <section role="alert" className="flex gap-3 rounded-[22px] bg-tone-red-soft p-[18px]">
+    <GlassCard role="alert" material="tinted" className="relative flex gap-3 rounded-[22px] bg-tone-red-soft p-[18px]">
       <svg viewBox="0 0 20 20" fill="currentColor" className="mt-px size-[22px] shrink-0 text-tone-red" aria-hidden>
         <path
           fillRule="evenodd"
@@ -50,16 +52,12 @@ export function ErrorCard({ title, message, onRetry }: { title: string; message:
           <p className="mt-1 text-sm leading-relaxed text-ink-2">{message}</p>
         </div>
         {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="h-10 self-start rounded-xl border border-tone-red/30 px-4 text-sm font-semibold text-tone-red transition hover:bg-surface/50"
-          >
+          <GlassButton onClick={onRetry} material="tinted" className="self-start bg-surface text-tone-red">
             Riprova
-          </button>
+          </GlassButton>
         )}
       </div>
-    </section>
+    </GlassCard>
   );
 }
 
@@ -77,20 +75,12 @@ export function ConfirmInline({
   return (
     <div role="group" aria-label={question} className="flex items-center gap-2 rounded-2xl bg-tone-red-soft py-2.5 pr-2.5 pl-3.5">
       <span className="flex-1 text-sm font-semibold text-tone-red">{question}</span>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="h-9 rounded-[10px] px-3 text-sm font-semibold text-ink transition hover:bg-surface/60"
-      >
+      <GlassButton onClick={onCancel} size="sm" material="tinted" className="bg-surface text-ink">
         Annulla
-      </button>
-      <button
-        type="button"
-        onClick={onConfirm}
-        className="h-9 rounded-[10px] bg-danger-fill px-3.5 text-sm font-bold text-white transition hover:brightness-110"
-      >
+      </GlassButton>
+      <GlassButton onClick={onConfirm} size="sm" material="tinted" className="bg-danger-fill font-bold text-white">
         {confirmLabel}
-      </button>
+      </GlassButton>
     </div>
   );
 }

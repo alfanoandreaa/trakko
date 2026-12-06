@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 
 import { ErrorCard, LoadingCard } from "@/components/Feedback";
+import { GlassButton } from "@/components/liquid-glass";
 import { BackIcon, Spinner, TrakkoLogo } from "@/components/Icons";
 import { type CollectionTab, PackageCollection } from "@/components/PackageCollection";
 import { PackageDetail } from "@/components/PackageDetail";
@@ -274,14 +275,17 @@ export function Tracker() {
                   aria-describedby={inputError ? "trkField-error" : undefined}
                   className="h-full min-w-0 flex-1 appearance-none bg-transparent font-mono text-base text-ink outline-none placeholder:font-sans placeholder:text-muted/80"
                 />
-                <button
+                <GlassButton
                   type="submit"
+                  size="lg"
+                  material="tinted"
                   disabled={isLoading}
-                  className="flex h-12 shrink-0 items-center gap-2 rounded-[13px] bg-accent px-5 text-base font-bold text-on-accent transition hover:brightness-105 active:scale-[0.98] disabled:opacity-75"
+                  icon={isLoading ? <Spinner /> : undefined}
+                  iconPosition="start"
+                  className="rounded-[13px] bg-accent px-5 text-base font-bold text-on-accent"
                 >
-                  {isLoading && <Spinner className="size-[18px]" />}
                   {isLoading ? "Ricerca…" : "Traccia"}
-                </button>
+                </GlassButton>
               </div>
               {inputError && (
                 <p id="trkField-error" role="alert" className="pl-1 text-sm text-danger">
@@ -343,14 +347,15 @@ function AppHeader({ onBack }: { onBack: (() => void) | null }) {
   return (
     <header className="flex items-center justify-between pt-3.5 pr-4 pb-1.5 pl-5">
       {onBack ? (
-        <button
-          type="button"
+        <GlassButton
           onClick={onBack}
-          className="-ml-3 flex h-11 items-center gap-1 rounded-full pr-3 pl-2 text-[15px] font-semibold text-ink transition hover:bg-surface-2"
+          material="tinted"
+          icon={<BackIcon />}
+          iconPosition="start"
+          className="-ml-1 gap-1 bg-surface-2 pr-4 pl-2.5 text-[15px] text-ink"
         >
-          <BackIcon />
           I miei pacchi
-        </button>
+        </GlassButton>
       ) : (
         <TrakkoLogo />
       )}

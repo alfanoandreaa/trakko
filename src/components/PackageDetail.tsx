@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { ConfirmInline } from "@/components/Feedback";
 import { CalendarIcon, CheckCircleIcon } from "@/components/Icons";
 import { NameEditor } from "@/components/NameEditor";
-import { CardAction } from "@/components/PackageCard";
+import { GlassCard } from "@/components/liquid-glass";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { CardActions } from "@/components/PackageCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Timeline } from "@/components/Timeline";
 import {
@@ -112,23 +114,33 @@ export function PackageDetail({
       </div>
 
       {estimated && (
-        <section aria-label="Arrivo previsto" className="flex items-center gap-3.5 rounded-[22px] bg-accent px-5 py-[18px] text-on-accent">
+        <GlassCard
+          role="region"
+          aria-label="Arrivo previsto"
+          material="tinted"
+          className="relative flex items-center gap-3.5 rounded-[22px] bg-accent px-5 py-[18px] text-on-accent"
+        >
           <CalendarIcon className="size-[30px] shrink-0" />
           <div>
             <p className="text-[13px] font-semibold opacity-90">Arrivo previsto</p>
             <p className="mt-0.5 text-[22px] font-extrabold tracking-[-0.02em] first-letter:uppercase">{estimated.long}</p>
           </div>
-        </section>
+        </GlassCard>
       )}
 
       {deliveredOn && (
-        <section aria-label="Consegnato" className="flex items-center gap-3.5 rounded-[22px] bg-tone-green-soft px-5 py-[18px] text-tone-green">
+        <GlassCard
+          role="region"
+          aria-label="Consegnato"
+          material="tinted"
+          className="relative flex items-center gap-3.5 rounded-[22px] bg-tone-green-soft px-5 py-[18px] text-tone-green"
+        >
           <CheckCircleIcon className="size-[30px] shrink-0" />
           <div>
             <p className="text-[13px] font-semibold">Consegnato</p>
             <p className="mt-0.5 text-[22px] font-extrabold tracking-[-0.02em]">{deliveredOn}</p>
           </div>
-        </section>
+        </GlassCard>
       )}
 
       <ol aria-label="Avanzamento" className="grid grid-cols-4 gap-1.5 px-0.5 pt-1">
@@ -146,7 +158,7 @@ export function PackageDetail({
 
       <dl className="grid grid-cols-2 gap-2.5">
         {origin && destination && (
-          <div className="col-span-2 rounded-[18px] border border-line bg-surface px-4 py-3.5">
+          <InfoCard className="col-span-2">
             <dt className="text-xs text-muted">Percorso</dt>
             <dd className="mt-1 flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">
               <span>{origin}</span>
@@ -156,20 +168,20 @@ export function PackageDetail({
               <span className="sr-only">verso</span>
               <span>{destination}</span>
             </dd>
-          </div>
+          </InfoCard>
         )}
         {result?.daysInTransit && (
-          <div className="rounded-[18px] border border-line bg-surface px-4 py-3.5">
+          <InfoCard>
             <dt className="text-xs text-muted">In viaggio da</dt>
             <dd className="mt-1 text-[15px] font-semibold text-ink">
               {result.daysInTransit === 1 ? "1 giorno" : `${result.daysInTransit} giorni`}
             </dd>
-          </div>
+          </InfoCard>
         )}
-        <div className={`rounded-[18px] border border-line bg-surface px-4 py-3.5 ${result?.daysInTransit ? "" : "col-span-2"}`}>
+        <InfoCard className={result?.daysInTransit ? "" : "col-span-2"}>
           <dt className="text-xs text-muted">Aggiornato</dt>
           <dd className="mt-1 text-[15px] font-semibold text-ink first-letter:uppercase">{formatRelativeTime(item.updatedAt)}</dd>
-        </div>
+        </InfoCard>
       </dl>
 
       {confirmDelete ? (
@@ -180,33 +192,34 @@ export function PackageDetail({
           onCancel={() => setConfirmDelete(false)}
         />
       ) : (
-        <div className="flex gap-2">
-          <CardAction label="Rinomina" onClick={() => setRenaming(true)} />
-          <CardAction label={isArchived ? "Ripristina" : "Archivia"} onClick={() => onArchiveChange(!isArchived)} />
-          <CardAction label="Elimina" danger onClick={() => setConfirmDelete(true)} />
-        </div>
+        <CardActions
+          label="Azioni sul pacco"
+          actions={[
+            { label: "Rinomina", onClick: () => setRenaming(true) },
+            { label: isArchived ? "Ripristina" : "Archivia", onClick: () => onArchiveChange(!isArchived) },
+            { label: "Elimina", danger: true, onClick: () => setConfirmDelete(true) },
+          ]}
+        />
       )}
 
-      <section aria-labelledby="updates-title" className="flex flex-col gap-4 rounded-[22px] border border-line bg-surface px-[18px] pt-[18px] pb-1">
+      <GlassCard
+        role="region"
+        aria-labelledby="updates-title"
+        className="relative flex flex-col gap-4 rounded-[22px] px-[18px] pt-[18px] pb-1"
+      >
         <div className="flex items-center justify-between gap-2">
           <h2 id="updates-title" className="text-[17px] font-bold text-ink">
             Aggiornamenti {events.length > 0 && <span className="font-medium text-muted">{events.length}</span>}
           </h2>
           {(hasTranslatedText || showOriginal) && (
-            <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-muted">
-              Testo originale
-              <input
-                type="checkbox"
-                role="switch"
-                checked={showOriginal}
-                onChange={(event) => onShowOriginalChange(event.target.checked)}
-                className="peer sr-only"
-              />
-              <span
-                aria-hidden
-                className="relative h-6 w-10 rounded-full bg-line-strong transition peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
-              />
-            </label>
+            <Switch
+              size="sm"
+              label="Testo originale"
+              labelSide="left"
+              color="#ea580c"
+              checked={showOriginal}
+              onChange={onShowOriginalChange}
+            />
           )}
         </div>
 
@@ -225,7 +238,11 @@ export function PackageDetail({
             tutti&rdquo; tra qualche minuto, non consuma quota.
           </p>
         )}
-      </section>
+      </GlassCard>
     </article>
   );
+}
+
+function InfoCard({ className = "", children }: { className?: string; children: ReactNode }) {
+  return <GlassCard className={`relative rounded-[18px] px-4 py-3.5 ${className}`}>{children}</GlassCard>;
 }
